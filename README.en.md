@@ -22,7 +22,9 @@
 > **OS Support:** this release has been tested on **Windows 10 (64-bit)** only. Support for Windows 11 and potentially Linux is planned for future releases.
 
 > [!IMPORTANT]
-> **Instrument calibration is strongly recommended before playing via microphone** (*Settings → My Instruments → Start calibration*). It takes a couple of minutes and significantly improves note recognition for your specific instrument and room.
+> **About microphone recognition:**
+> - **Instrument calibration is strongly recommended** before playing via microphone (*Settings → My Instruments → Start calibration*). It takes a couple of minutes and significantly improves accuracy.
+> - Microphone pitch detection is **not perfect yet**: chord mistakes and occasional extra notes can happen, and accuracy heavily depends on the sound quality of your instrument, room acoustics, and microphone. Detection is still actively being tested and improved.
 
 ## Features
 

@@ -35,6 +35,27 @@ body:
     validations:
       required: false
 
+  - type: input
+    id: mic_and_instrument
+    attributes:
+      label: "Microphone & instrument (for mic recognition / chord issues) / Микрофон и инструмент (если проблема с распознаванием)"
+      description: "If notes or chords are detected incorrectly via microphone, please list your microphone, instrument model, and how it's connected / Если неправильно ловятся ноты или аккорды, укажите модель микрофона, пианино/синтезатора и способ подключения (микрофон в комнате, Line In и т.д.)."
+      placeholder: "e.g. FIFINE K669 + Yamaha PSR-E373 (mic in room) / Например: USB-микрофон + синтезатор (в комнате)"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: calibrated
+    attributes:
+      label: "Instrument calibration / Калибровка инструмента"
+      options:
+        - "Not applicable (MIDI / PC keyboard) / Не относится (MIDI / клавиатура ПК)"
+        - "Yes, full calibration / Да, полная калибровка"
+        - "Yes, quick calibration / Да, быстрая калибровка"
+        - "No, default preset / Нет, стандартный пресет"
+    validations:
+      required: false
+
   - type: textarea
     id: description
     attributes:
