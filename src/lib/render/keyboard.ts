@@ -95,3 +95,66 @@ export function fitRange(notes: number[], minSpan = 36): [number, number] {
   for (let i = 0; i < 4 && lo > 21; i++) if (lo % 12 !== 0 && lo % 12 !== 5) lo--
   return [lo, hi]
 }
+
+/** Count white keys in an inclusive MIDI range (snapping black endpoints outward like KeyboardLayout). */
+export function countWhites(lo: number, hi: number): number {
+  while (isBlack(lo) && lo > 0) lo--
+  while (isBlack(hi) && hi < 127) hi++
+  let n = 0
+  for (let k = lo; k <= hi; k++) if (!isBlack(k)) n++
+  return Math.max(1, n)
+}
+
+/**
+ * Expand a base range to hold `wantWhites` white keys so widening the stage
+ * (e.g. collapsing the song sidebar) reveals additional piano keys instead of stretching existing ones.
+ * Prefers filling the 61-key region (C2..C7) first before spilling into outer 88-key octaves.
+ */
+export function expandRange(baseLo: number, baseHi: number, wantWhites: number): [number, number] {
+  let lo = Math.max(21, baseLo)
+  let hi = Math.min(108, baseHi)
+  while (isBlack(lo) && lo > 21) lo--
+  while (isBlack(hi) && hi < 108) hi++
+
+  let whites = countWhites(lo, hi)
+  if (whites >= wantWhites) return [lo, hi]
+
+  const stepDown = (n: number): number | null => {
+    let k = n - 1
+    while (k >= 21 && isBlack(k)) k--
+    return k >= 21 ? k : null
+  }
+  const stepUp = (n: number): number | null => {
+    let k = n + 1
+    while (k <= 108 && isBlack(k)) k++
+    return k <= 108 ? k : null
+  }
+
+  let preferHi = true
+  while (whites < wantWhites) {
+    const loIn61 = lo > 36 ? stepDown(lo) : null
+    const hiIn61 = hi < 96 ? stepUp(hi) : null
+    let nextLo: number | null = loIn61
+    let nextHi: number | null = hiIn61
+    if (nextLo === null && nextHi === null) {
+      nextLo = stepDown(lo)
+      nextHi = stepUp(hi)
+    }
+    if (nextLo === null && nextHi === null) break
+    if (preferHi && nextHi !== null) {
+      hi = nextHi
+      whites++
+    } else if (!preferHi && nextLo !== null) {
+      lo = nextLo
+      whites++
+    } else if (nextHi !== null) {
+      hi = nextHi
+      whites++
+    } else if (nextLo !== null) {
+      lo = nextLo
+      whites++
+    }
+    preferHi = !preferHi
+  }
+  return [lo, hi]
+}

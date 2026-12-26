@@ -354,6 +354,8 @@ const ru = {
   'lib.diff_title': 'Сложность: {nps} нот/с',
   'lib.error': 'ошибка',
   'lib.read_err': 'Не удалось прочитать папки: {err}',
+  'lib.show_panel': 'Показать список песен',
+  'lib.drag_panel': 'Потяни влево, чтобы скрыть список (двойной клик — скрыть)',
 
   // QwertySettings & QwertyView
   'qw.mic_title': 'Микрофон → клавиши',
@@ -867,6 +869,8 @@ const en: Record<Key, string> = {
   'lib.diff_title': 'Density: {nps} notes/s',
   'lib.error': 'error',
   'lib.read_err': 'Could not scan folders: {err}',
+  'lib.show_panel': 'Show song list',
+  'lib.drag_panel': 'Drag left to hide song list (double-click to collapse)',
 
   // QwertySettings & QwertyView
   'qw.mic_title': 'Microphone → keys',

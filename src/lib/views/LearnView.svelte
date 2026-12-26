@@ -4,7 +4,7 @@
   import { api, on } from '../api'
   import { t } from '../i18n.svelte'
   import { Lesson } from '../lesson.svelte'
-  import { fitRange, noteName } from '../render/keyboard'
+  import { countWhites, expandRange, fitRange, noteName } from '../render/keyboard'
   import { NoteState, type Frame, type KeyLight, type Stage, type StageNote } from '../render/stage'
   import type { LearnConfig, LibEntry, NoteEvent } from '../types'
   import StageCanvas from '../StageCanvas.svelte'
@@ -20,6 +20,120 @@
   let range = $state<[number, number]>([36, 96])
   let loadingSong = $state(false)
   let lib: Library | undefined = $state()
+
+  // ---- collapsible / draggable MIDI library sidebar
+  let learnEl: HTMLDivElement | undefined = $state()
+  let stageBoxEl: HTMLDivElement | undefined = $state()
+  let learnW = $state(0)
+  let stageW = $state(0)
+  let libOpen = $state(readLibOpen())
+  let libCustomW = $state<number | null>(null)
+  let dragW = $state<number | null>(null)
+  let draggingLib = $state(false)
+
+  function readLibOpen(): boolean {
+    try {
+      return localStorage.getItem('mp.libOpen') !== '0'
+    } catch {
+      return true
+    }
+  }
+  function setLibOpen(v: boolean) {
+    libOpen = v
+    try {
+      localStorage.setItem('mp.libOpen', v ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const defaultLibW = $derived(learnW > 0 && learnW <= 1240 ? 230 : 272)
+  const openLibW = $derived(libCustomW ?? defaultLibW)
+  const activeLibW = $derived(dragW !== null ? dragW : libOpen ? openLibW : 0)
+
+  // Keep white-key width steady when the sidebar narrows/collapses: reveal additional keys instead of stretching.
+  const displayRange = $derived.by<[number, number]>(() => {
+    const [baseLo, baseHi] = range
+    if (!learnW || !stageW) return range
+    const refStageW = Math.max(320, learnW - defaultLibW)
+    if (stageW <= refStageW + 4) return range
+    const baseWhites = countWhites(baseLo, baseHi)
+    const wantWhites = Math.round(baseWhites * (stageW / refStageW))
+    return expandRange(baseLo, baseHi, wantWhites)
+  })
+
+  type LibDrag = { id: number; startX: number; startW: number; curW: number; lastX: number; lastT: number; v: number }
+  let libDrag: LibDrag | null = null
+
+  function onDividerDown(e: PointerEvent) {
+    if (e.button !== 0 || !libOpen) return
+    e.preventDefault()
+    e.stopPropagation()
+    const startW = openLibW
+    libDrag = { id: e.pointerId, startX: e.clientX, startW, curW: startW, lastX: e.clientX, lastT: performance.now(), v: 0 }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+    draggingLib = true
+    dragW = startW
+  }
+  function onDividerMove(e: PointerEvent) {
+    if (!libDrag || e.pointerId !== libDrag.id) return
+    if (!(e.buttons & 1)) {
+      finishLibDrag(false)
+      return
+    }
+    const now = performance.now()
+    const dt = now - libDrag.lastT
+    if (dt > 0) {
+      libDrag.v = 0.6 * libDrag.v + 0.4 * ((e.clientX - libDrag.lastX) / dt)
+      libDrag.lastX = e.clientX
+      libDrag.lastT = now
+    }
+    const maxW = Math.min(380, Math.max(280, Math.round(learnW * 0.34) || 340))
+    const nextW = Math.max(0, Math.min(maxW, libDrag.startW + (e.clientX - libDrag.startX)))
+    libDrag.curW = nextW
+    dragW = nextW
+  }
+  function onDividerUp(e: PointerEvent) {
+    if (!libDrag || e.pointerId !== libDrag.id) return
+    finishLibDrag(true)
+  }
+  function onDividerCancel() {
+    finishLibDrag(false)
+  }
+  function finishLibDrag(commit: boolean) {
+    const d = libDrag
+    if (!d) return
+    libDrag = null
+    draggingLib = false
+    dragW = null
+    if (!commit) return
+    const dx = d.curW - d.startW
+    const shouldCollapse = d.curW < 145 || (d.v < -0.55 && dx < -30)
+    if (shouldCollapse) {
+      setLibOpen(false)
+    } else if (d.curW >= 190) {
+      libCustomW = Math.round(d.curW)
+    }
+  }
+  function onDividerKey(e: KeyboardEvent) {
+    if (e.key === 'ArrowLeft' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      setLibOpen(false)
+    }
+  }
+
+  $effect(() => {
+    if (!learnEl || !stageBoxEl) return
+    const sync = () => {
+      if (learnEl) learnW = learnEl.clientWidth
+      if (stageBoxEl) stageW = stageBoxEl.clientWidth
+    }
+    sync()
+    const ro = new ResizeObserver(sync)
+    ro.observe(learnEl)
+    ro.observe(stageBoxEl)
+    return () => ro.disconnect()
+  })
 
   $effect(() => {
     libRef = lib
@@ -210,16 +324,50 @@
   const scrubPct = $derived(lesson.song ? Math.max(0, (lesson.uiTime - lesson.startTime) / (lesson.duration - lesson.startTime)) * 100 : 0)
 </script>
 
-<div class="learn">
-  <Library bind:this={lib} bind:entries current={lesson.song?.path ?? null} onpick={(p) => pick(p)} />
+<div class="learn" class:dragging={draggingLib} bind:this={learnEl}>
+  <div class="lib-wrap" class:closed={!libOpen && !draggingLib} class:dragging={draggingLib} style:width={`${activeLibW}px`} aria-hidden={!libOpen && !draggingLib}>
+    <div class="lib-inner" style:width={`${Math.max(openLibW, activeLibW)}px`}>
+      <Library bind:this={lib} bind:entries current={lesson.song?.path ?? null} onpick={(p) => pick(p)} />
+    </div>
+  </div>
+  {#if libOpen || draggingLib}
+    <div class="lib-divider-slot">
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+      <div
+        class="lib-divider"
+        class:active={draggingLib}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={t('lib.drag_panel')}
+        title={t('lib.drag_panel')}
+        tabindex="0"
+        onpointerdown={onDividerDown}
+        onpointermove={onDividerMove}
+        onpointerup={onDividerUp}
+        onpointercancel={onDividerCancel}
+        onlostpointercapture={onDividerCancel}
+        ondblclick={() => setLibOpen(false)}
+        onkeydown={onDividerKey}
+      ></div>
+    </div>
+  {/if}
 
   <section class="main">
-    <div class="stagebox">
-      <StageCanvas {frame} lo={range[0]} hi={range[1]} onready={(s) => (stage = s)} onkey={(n, on) => api.uiNote(on, n, 96)} />
+    <div class="stagebox" bind:this={stageBoxEl}>
+      <StageCanvas {frame} lo={displayRange[0]} hi={displayRange[1]} onready={(s) => (stage = s)} onkey={(n, on) => api.uiNote(on, n, 96)} />
+
+      {#if !libOpen && !draggingLib}
+        <div class="lib-edge">
+          <button type="button" class="lib-pull" title={t('lib.show_panel')} aria-label={t('lib.show_panel')} onclick={() => setLibOpen(true)}>
+            <Icon name="chevron" size={16} stroke={2.2} />
+          </button>
+        </div>
+      {/if}
 
       {#if lesson.song}
         {@const fav = app.isFavorite(lesson.song.path)}
-        <div class="songinfo">
+        <div class="songinfo" class:playing={lesson.playing}>
           <div class="sname">{lesson.song.name}</div>
           <div class="smeta">
             <span class="mono">{Math.round(lesson.song.bpm)} BPM · {handsInfo}</span>
@@ -331,12 +479,111 @@
 
 <style>
   .learn {
-    display: grid;
-    grid-template-columns: 272px 1fr;
+    display: flex;
     height: 100%;
     min-height: 0;
   }
+  .learn.dragging {
+    user-select: none;
+  }
+  .lib-wrap {
+    position: relative;
+    flex: none;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    transition: width 0.22s var(--ease);
+  }
+  .lib-wrap.dragging {
+    transition: none;
+  }
+  .lib-wrap.closed {
+    pointer-events: none;
+  }
+  .lib-inner {
+    height: 100%;
+    min-height: 0;
+  }
+  .lib-divider-slot {
+    position: relative;
+    width: 0;
+    flex: none;
+    z-index: 14;
+  }
+  .lib-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -5px;
+    width: 10px;
+    cursor: ew-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .lib-divider::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    bottom: 18px;
+    left: 4px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+  .lib-divider:hover::before,
+  .lib-divider:focus-visible::before {
+    opacity: 0.45;
+  }
+  .lib-divider.active::before {
+    opacity: 0.85;
+  }
+  /* Left-edge hover zone to restore the collapsed song list: clears the song header above
+     and stays above the interactive piano keyboard below. */
+  .lib-edge {
+    position: absolute;
+    left: 0;
+    top: 88px;
+    bottom: 30%;
+    width: 28px;
+    z-index: 12;
+  }
+  .lib-pull {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 54px;
+    padding-right: 2px;
+    border: 1px solid var(--line-strong);
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    color: var(--text);
+    backdrop-filter: blur(10px);
+    box-shadow: 4px 6px 20px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    transform: translate(-100%, -50%);
+    transition:
+      transform 0.2s var(--ease),
+      opacity 0.18s var(--ease),
+      background 0.15s var(--ease),
+      color 0.15s var(--ease);
+  }
+  .lib-edge:hover .lib-pull,
+  .lib-pull:focus-visible {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  .lib-pull:hover {
+    background: var(--surface-2);
+    color: var(--accent);
+  }
   .main {
+    flex: 1;
     display: grid;
     grid-template-rows: 1fr auto;
     min-height: 0;
@@ -349,11 +596,34 @@
   }
   .songinfo {
     position: absolute;
-    top: 16px;
-    left: 18px;
-    max-width: 60%;
-    /* hoverable (shows the star); clicks on the stage only matter on the keyboard below */
-    padding: 0 10px 4px 0;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    max-width: min(56%, calc(100% - 210px));
+    padding: 6px 12px 8px 10px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    transform-origin: top left;
+    transition:
+      opacity 0.22s var(--ease),
+      transform 0.22s var(--ease),
+      background 0.2s var(--ease),
+      border-color 0.2s var(--ease),
+      box-shadow 0.22s var(--ease);
+  }
+  .songinfo.playing {
+    opacity: 0.22;
+    transform: translateY(-2px) scale(0.96);
+  }
+  .songinfo.playing:hover,
+  .songinfo.playing:focus-within {
+    opacity: 1;
+    transform: translateY(2px) scale(1.02);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border-color: var(--line-strong);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 0.48);
   }
   .smeta {
     display: flex;
@@ -631,9 +901,6 @@
     color: var(--faint);
   }
   @media (max-width: 1240px) {
-    .learn {
-      grid-template-columns: 230px 1fr;
-    }
     .score {
       display: none;
     }
