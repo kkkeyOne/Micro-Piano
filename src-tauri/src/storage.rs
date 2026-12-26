@@ -117,3 +117,31 @@ pub fn open_in_explorer(p: &Path) -> Result<(), String> {
     }
     std::process::Command::new("explorer").arg(p).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
+
+const ALLOWED_URL_PREFIX: &str = "https://github.com/kkkeyOne/Micro-Piano";
+
+/// Open an official project URL in the user's default browser.
+pub fn open_url(url: &str) -> Result<(), String> {
+    if !url.starts_with(ALLOWED_URL_PREFIX) {
+        return Err("disallowed url".into());
+    }
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("explorer");
+        c.arg(url);
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("open");
+        c.arg(url);
+        c
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let mut cmd = {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(url);
+        c
+    };
+    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+}

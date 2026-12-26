@@ -140,6 +140,11 @@ fn open_folder(app: tauri::AppHandle, e: Eng<'_>, which: String, path: Option<St
     storage::open_in_explorer(&p)
 }
 
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    storage::open_url(&url)
+}
+
 fn demo_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
     if let Ok(r) = app.path().resource_dir() {
         for c in [r.join("resources").join("demo"), r.join("demo")] {
@@ -345,6 +350,7 @@ pub fn run() {
             storage_info,
             storage_delete_recordings,
             open_folder,
+            open_url,
             import_midi
         ])
         .run(tauri::generate_context!())

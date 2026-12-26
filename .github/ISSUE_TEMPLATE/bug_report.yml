@@ -1,0 +1,56 @@
+name: "Bug report / Сообщить о баге"
+description: "Report a bug or problem in Micro-Piano / Сообщить об ошибке или проблеме"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: "App version / Версия приложения"
+      placeholder: "0.1.0"
+      value: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating system / Система"
+      options:
+        - "Windows 10 (64-bit)"
+        - "Windows 11 (64-bit)"
+        - "Other / Другая"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: input_mode
+    attributes:
+      label: "Input mode / Режим ввода"
+      options:
+        - "Microphone / Line In (Микрофон)"
+        - "MIDI keyboard (MIDI-клавиатура)"
+        - "PC keyboard (Клавиатура ПК)"
+        - "Other / Несколько"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "What happened? / Что произошло?"
+      description: "Describe the bug clearly / Коротко опишите проблему."
+      placeholder: "Expected ... but instead ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce / Как воспроизвести"
+      description: "Optional steps or screenshots / Пошагово, если можно (скрины можно просто вставить сюда)."
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: false

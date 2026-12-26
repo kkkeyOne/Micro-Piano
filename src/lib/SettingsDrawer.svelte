@@ -38,6 +38,9 @@
     app.settingsSection = id
     body?.scrollTo({ top: 0 })
   }
+  function openFeedback() {
+    api.openUrl('https://github.com/kkkeyOne/Micro-Piano/issues/new/choose').catch(() => {})
+  }
 
   let body: HTMLDivElement | undefined = $state()
   let drawer: HTMLElement | undefined = $state()
@@ -193,6 +196,13 @@
             <span>{s.label}</span>
           </button>
         {/each}
+        <div class="side-foot">
+          <button type="button" class="nav feedback" title={t('set.feedback_title')} onclick={openFeedback}>
+            <Icon name="feedback" size={16} />
+            <span class="fb-lbl">{t('set.feedback')}</span>
+            <span class="fb-ext"><Icon name="ext" size={13} stroke={2} /></span>
+          </button>
+        </div>
       </nav>
 
       <section class="main">
@@ -398,6 +408,35 @@
   }
   .nav.on :global(svg) {
     color: var(--accent);
+  }
+  .side-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .feedback {
+    width: 100%;
+    height: 36px;
+    color: var(--faint);
+    font-size: var(--fs-xs);
+    font-weight: 540;
+  }
+  .feedback:hover {
+    color: var(--text);
+  }
+  .fb-lbl {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fb-ext {
+    display: inline-grid;
+    opacity: 0.45;
+    transition: opacity 0.15s var(--ease);
+  }
+  .feedback:hover .fb-ext {
+    opacity: 0.9;
   }
   .ver {
     flex: none;

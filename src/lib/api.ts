@@ -64,6 +64,7 @@ export const api = {
   storageInfo: () => call<StorageInfo>('storage_info'),
   storageDeleteRecordings: () => call<StorageInfo>('storage_delete_recordings'),
   openFolder: (which: 'data' | 'webview' | 'library', path?: string) => call<void>('open_folder', { which, path }),
+  openUrl: (url: string) => call<void>('open_url', { url }),
 }
 
 export async function pickFolder(title = 'MIDI folder'): Promise<string | null> {
@@ -225,6 +226,9 @@ const mock = (() => {
       case 'load_song':
         return { ...demoSong(), path: String(args.path ?? 'demo') }
       case 'hotkeys_suspend':
+        return
+      case 'open_url':
+        if (typeof args.url === 'string') window.open(args.url, '_blank', 'noopener')
         return
       case 'trigger_hotkey': {
         const id = String(args.id ?? '')
