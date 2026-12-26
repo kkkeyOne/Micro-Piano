@@ -12,6 +12,14 @@
 
 [Русский](README.md) · **English**
 
+<br />
+
+<p align="center">
+  <img src="docs/preview-trail.jpg" alt="Micro-Piano — Trail style & QWERTY layout" width="400" />
+  &nbsp;
+  <img src="docs/preview-neon.jpg" alt="Micro-Piano — Neon style & musical note labels" width="400" />
+</p>
+
 </div>
 
 ---

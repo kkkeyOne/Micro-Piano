@@ -12,6 +12,14 @@
 
 **Русский** · [English](README.en.md)
 
+<br />
+
+<p align="center">
+  <img src="docs/preview-trail.jpg" alt="Micro-Piano — стиль Шлейф и режим QWERTY" width="400" />
+  &nbsp;
+  <img src="docs/preview-neon.jpg" alt="Micro-Piano — стиль Неон и названия нот" width="400" />
+</p>
+
 </div>
 
 ---
