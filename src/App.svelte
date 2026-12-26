@@ -143,7 +143,7 @@
       if (!base) return
       let n = -1
       if (e.ctrlKey) {
-        if (!e.shiftKey && app.config.tab === 'learn' && app.config.learn.input === 'keyboard' && app.config.qwerty.layout === 'roblox88') {
+        if (!e.shiftKey && app.config.tab === 'learn' && app.config.learn.input === 'keyboard') {
           n = app.labels88.indexOf('Ctrl+' + base)
           if (n >= 0) e.preventDefault()
         }

@@ -361,12 +361,14 @@ export class Stage {
     }
     // keycap letters on the keys
     if (f.keyLabels && kb.whiteW >= 12) {
-      ctx.font = `800 ${Math.max(11, Math.min(20, kb.whiteW * 0.4))}px ${MONO}`
+      const baseFs = Math.max(11, Math.min(20, kb.whiteW * 0.4))
       for (let n = kb.lo; n <= kb.hi; n++) {
         const lab = f.keyLabels(n)
         if (!lab) continue
         const r = kb.rects[n]
         const short = lab.startsWith('Ctrl+') ? '^' + lab.slice(5) : lab
+        const fs = r.black && short.length > 1 ? Math.max(9, Math.round(baseFs * 0.72)) : Math.round(baseFs)
+        ctx.font = `800 ${fs}px ${MONO}`
         if (r.black) {
           ctx.fillStyle = 'rgba(240,244,252,0.95)'
           ctx.fillText(short, r.x + r.w / 2, this.hitY + this.keyboardH * 0.62 - 12)

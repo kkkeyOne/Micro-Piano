@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from './state.svelte'
-  import { windowAction } from './api'
+  import { api, windowAction } from './api'
   import { currentLang, t } from './i18n.svelte'
   import { noteName } from './render/keyboard'
   import type { Tab } from './types'
@@ -51,6 +51,21 @@
     app.update((c) => (c.language = next))
   }
 
+  function clickBrand() {
+    open = null
+    if (app.settingsOpen) {
+      app.settingsOpen = false
+      app.hotkeysSuspended = false
+      api.hotkeysSuspend(false)
+    }
+    if (app.config.tab !== 'learn') {
+      setTab('learn')
+      app.setLibOpen(true)
+    } else {
+      app.setLibOpen(!app.libOpen)
+    }
+  }
+
   // mic level → 0..1
   const lvl = $derived(Math.max(0, Math.min(1, (app.level + 85) / 70)))
   const gameLinkOn = $derived(app.config.tab === 'learn' ? app.config.learn.send_keys : app.config.qwerty.enabled)
@@ -58,7 +73,14 @@
 </script>
 
 <header class="bar" data-tauri-drag-region>
-  <div class="brand" data-tauri-drag-region>
+  <button
+    type="button"
+    class="brand"
+    title={app.config.tab === 'learn' ? (app.libOpen ? t('lib.hide_panel') : t('lib.show_panel')) : t('tab.learn')}
+    aria-label={app.config.tab === 'learn' ? (app.libOpen ? t('lib.hide_panel') : t('lib.show_panel')) : t('tab.learn')}
+    aria-expanded={app.config.tab === 'learn' ? app.libOpen : undefined}
+    onclick={clickBrand}
+  >
     <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
       <rect x="8" y="8" width="496" height="496" rx="116" class="m-bg" />
       <g transform="translate(76.8 33.84) scale(0.8678)" class="m-ink">
@@ -70,7 +92,7 @@
       </g>
     </svg>
     <span class="word">Micro<span class="dash">-</span>Piano</span>
-  </div>
+  </button>
 
   <nav class="tabs" aria-label={t('tab.modes_aria')}>
     {#each tabs as tb (tb.id)}
@@ -181,7 +203,21 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    padding-right: 8px;
+    padding: 4px 10px 4px 4px;
+    margin-left: -4px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: inherit;
+    transition:
+      background 0.15s var(--ease),
+      transform 0.12s var(--ease);
+  }
+  .brand:hover {
+    background: var(--surface-2);
+  }
+  .brand:active {
+    transform: scale(0.98);
   }
   .mark {
     width: 26px;

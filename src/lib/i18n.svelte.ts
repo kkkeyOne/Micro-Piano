@@ -355,6 +355,7 @@ const ru = {
   'lib.error': 'ошибка',
   'lib.read_err': 'Не удалось прочитать папки: {err}',
   'lib.show_panel': 'Показать список песен',
+  'lib.hide_panel': 'Скрыть список песен',
   'lib.drag_panel': 'Потяни влево, чтобы скрыть список (двойной клик — скрыть)',
 
   // QwertySettings & QwertyView
@@ -870,6 +871,7 @@ const en: Record<Key, string> = {
   'lib.error': 'error',
   'lib.read_err': 'Could not scan folders: {err}',
   'lib.show_panel': 'Show song list',
+  'lib.hide_panel': 'Hide song list',
   'lib.drag_panel': 'Drag left to hide song list (double-click to collapse)',
 
   // QwertySettings & QwertyView

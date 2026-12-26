@@ -37,6 +37,8 @@ class AppState {
   settingsSection = $state<SettingsSection>('general')
   /** drawer stretched over the whole window (remembered) */
   settingsWide = $state(readFlag('mp.settingsWide'))
+  /** MIDI song library panel in Learn tab (remembered; default open) */
+  libOpen = $state(readFlagDefault('mp.libOpen', true))
   /** hotkey actions whose key could not be registered */
   hotkeyErrors = $state<HotkeyAction[]>([])
   /** true while Settings → Binds is recording a new shortcut */
@@ -177,13 +179,23 @@ class AppState {
     this.settingsWide = v
     writeFlag('mp.settingsWide', v)
   }
+
+  setLibOpen(v: boolean) {
+    this.libOpen = v
+    writeFlag('mp.libOpen', v)
+  }
 }
 
 function readFlag(key: string): boolean {
+  return readFlagDefault(key, false)
+}
+
+function readFlagDefault(key: string, fallback: boolean): boolean {
   try {
-    return localStorage.getItem(key) === '1'
+    const raw = localStorage.getItem(key)
+    return raw === null ? fallback : raw === '1'
   } catch {
-    return false
+    return fallback
   }
 }
 

@@ -81,18 +81,21 @@ export class KeyboardLayout {
 /** Range that fits a set of notes, padded and at least `minSpan` semitones wide. */
 export function fitRange(notes: number[], minSpan = 36): [number, number] {
   if (!notes.length) return [36, 96]
-  let lo = Math.min(...notes)
-  let hi = Math.max(...notes)
-  lo -= 2
-  hi += 2
+  const rawMin = Math.min(...notes)
+  const rawMax = Math.max(...notes)
+  const loFloor = rawMin >= 36 ? 36 : 21
+  const hiCeil = rawMax <= 96 ? 96 : 108
+  let lo = rawMin - 2
+  let hi = rawMax + 2
   while (hi - lo < minSpan) {
-    lo--
-    hi++
+    if (lo > loFloor) lo--
+    if (hi - lo < minSpan && hi < hiCeil) hi++
+    if (lo <= loFloor && hi >= hiCeil) break
   }
-  lo = Math.max(21, lo)
-  hi = Math.min(108, hi)
-  // start on a C or F when cheap
-  for (let i = 0; i < 4 && lo > 21; i++) if (lo % 12 !== 0 && lo % 12 !== 5) lo--
+  lo = Math.max(loFloor, lo)
+  hi = Math.min(hiCeil, hi)
+  // start on a C or F when cheap (never dip below loFloor)
+  for (let i = 0; i < 4 && lo > loFloor; i++) if (lo % 12 !== 0 && lo % 12 !== 5) lo--
   return [lo, hi]
 }
 
@@ -106,9 +109,9 @@ export function countWhites(lo: number, hi: number): number {
 }
 
 /**
- * Expand a base range to hold `wantWhites` white keys so widening the stage
- * (e.g. collapsing the song sidebar) reveals additional piano keys instead of stretching existing ones.
- * Prefers filling the 61-key region (C2..C7) first before spilling into outer 88-key octaves.
+ * Expand a base range to hold `wantWhites` white keys so collapsing the left song sidebar
+ * uncovers lower keys on the left first (keeping existing notes steady on screen instead of
+ * stretching them), then spills upward on the right if more space remains.
  */
 export function expandRange(baseLo: number, baseHi: number, wantWhites: number): [number, number] {
   let lo = Math.max(21, baseLo)
@@ -130,31 +133,20 @@ export function expandRange(baseLo: number, baseHi: number, wantWhites: number):
     return k <= 108 ? k : null
   }
 
-  let preferHi = true
   while (whites < wantWhites) {
-    const loIn61 = lo > 36 ? stepDown(lo) : null
-    const hiIn61 = hi < 96 ? stepUp(hi) : null
-    let nextLo: number | null = loIn61
-    let nextHi: number | null = hiIn61
-    if (nextLo === null && nextHi === null) {
-      nextLo = stepDown(lo)
-      nextHi = stepUp(hi)
-    }
-    if (nextLo === null && nextHi === null) break
-    if (preferHi && nextHi !== null) {
-      hi = nextHi
-      whites++
-    } else if (!preferHi && nextLo !== null) {
+    const nextLo = stepDown(lo)
+    if (nextLo !== null) {
       lo = nextLo
       whites++
-    } else if (nextHi !== null) {
+      continue
+    }
+    const nextHi = stepUp(hi)
+    if (nextHi !== null) {
       hi = nextHi
       whites++
-    } else if (nextLo !== null) {
-      lo = nextLo
-      whites++
+      continue
     }
-    preferHi = !preferHi
+    break
   }
   return [lo, hi]
 }

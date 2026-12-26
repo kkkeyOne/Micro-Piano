@@ -26,26 +26,12 @@
   let stageBoxEl: HTMLDivElement | undefined = $state()
   let learnW = $state(0)
   let stageW = $state(0)
-  let libOpen = $state(readLibOpen())
   let libCustomW = $state<number | null>(null)
   let dragW = $state<number | null>(null)
   let draggingLib = $state(false)
 
-  function readLibOpen(): boolean {
-    try {
-      return localStorage.getItem('mp.libOpen') !== '0'
-    } catch {
-      return true
-    }
-  }
-  function setLibOpen(v: boolean) {
-    libOpen = v
-    try {
-      localStorage.setItem('mp.libOpen', v ? '1' : '0')
-    } catch {
-      /* ignore */
-    }
-  }
+  const libOpen = $derived(app.libOpen)
+  const setLibOpen = (v: boolean) => app.setLibOpen(v)
 
   const defaultLibW = $derived(learnW > 0 && learnW <= 1240 ? 230 : 272)
   const openLibW = $derived(libCustomW ?? defaultLibW)
@@ -303,8 +289,8 @@
       notes: notesBuf,
       keys,
       bars: song?.bars,
-      labels: labMode === 'notes' ? noteName : labMode === 'qwerty' ? (n) => labels[n] : undefined,
-      keyLabels: labMode === 'qwerty' ? (n) => labels[n] : undefined,
+      labels: labMode === 'notes' ? noteName : labMode === 'qwerty' ? (n) => labels[n] ?? app.labels88[n] : undefined,
+      keyLabels: labMode === 'qwerty' ? (n) => app.labels88[n] : undefined,
       pulse,
     }
   }
